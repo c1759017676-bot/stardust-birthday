@@ -32,10 +32,10 @@
 
   /* ---------- stage : same night-sky set as the particle Christmas tree ---------- */
   .stage{
-    position:relative; overflow:hidden; min-height:100dvh;
+    position:relative; overflow:hidden; height:100dvh; min-height:600px;
     background:#03040f;
     display:flex; flex-direction:column; align-items:center; text-align:center;
-    padding:96px 18px calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    padding:96px 18px calc(150px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
   }
   #scene{
     position:absolute; inset:0; width:100%; height:100%; display:block;
@@ -46,10 +46,10 @@
     position:absolute; inset:0; pointer-events:none; z-index:1;
     background:radial-gradient(120% 90% at 50% 30%, transparent 55%, rgba(2,4,12,.55) 100%);
   }
-  .stage > *:not(canvas):not(.vignette):not(.preview-toggle){
+  .stage > *:not(canvas):not(.vignette){
     position:relative; z-index:2; pointer-events:none;
   }
-  .stage .photo-frame, .stage .actions button{ pointer-events:auto; }
+  .stage .photo-frame{ pointer-events:auto; }
 
   .eyebrow{
     letter-spacing:.42em; text-indent:.42em; font-size:.7rem; font-weight:700;
@@ -84,10 +84,13 @@
   .photo-frame.shape-round{ border-radius:26px; }
   .photo-frame img{ width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; will-change:transform; }
   .photo-frame.dragover{ outline:3px dashed var(--accent2); outline-offset:6px; }
-  .photo-hint{ font-size:.72rem; color:var(--ink-dim); margin:0; letter-spacing:.05em; }
+  .photo-hint{ font-size:.72rem; color:var(--ink-dim); margin:0; letter-spacing:.05em;
+    padding:5px 12px; border-radius:999px; background:rgba(6,9,24,.62);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  .stage:not([data-phase="edit"]) .photo-hint{ display:none; }
   body.preview .photo-hint{ display:none; }
 
-  .spacer{ flex:1; min-height:185px; width:100%; }
+  .spacer{ flex:1; min-height:32px; width:100%; }
   .blessing{
     max-width:560px; padding:10px 22px 4px; border-radius:24px;
     background:radial-gradient(ellipse 90% 110% at 50% 50%, rgba(4,6,18,.62), rgba(4,6,18,0) 78%);
@@ -105,39 +108,52 @@
   }
   .wish.show{ opacity:1; }
 
-  /* bottom pill controls, Christmas-tree style */
-  .actions{
-    display:flex; gap:9px; flex-wrap:wrap; justify-content:center;
-    margin-top:12px; max-width:min(96vw,680px);
+  /* ---------- bottom dock: one glass status card + collapsible menu ---------- */
+  .stage #dock{
+    position:absolute; left:50%; transform:translateX(-50%);
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    width:min(560px, calc(100% - 28px)); z-index:8; pointer-events:auto;
+    display:flex; flex-direction:column; gap:10px;
   }
-  .actions button{
-    min-height:44px; padding:9px 15px; border-radius:999px;
-    border:1px solid var(--panel-line); background:var(--panel);
-    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-    color:var(--ink); font-size:14.5px; letter-spacing:.06em;
+  #menuPanel{
+    border-radius:20px; border:1px solid rgba(190,205,255,.28);
+    background:rgba(10,14,36,.78); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    box-shadow:0 22px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.10);
+    padding:14px;
+  }
+  #menuPanel[hidden]{ display:none; }
+  #menuPanel.open{ animation:menuIn .28s cubic-bezier(.2,.8,.25,1) both; }
+  @keyframes menuIn{ from{ opacity:0; transform:translateY(10px) scale(.98); } to{ opacity:1; transform:none; } }
+  .menu-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .menu-grid button, .dock-row button{
+    min-height:44px; padding:9px 10px; border-radius:999px;
+    border:1px solid var(--panel-line); background:rgba(255,255,255,.05);
+    color:var(--ink); font-size:13.5px; letter-spacing:.05em; white-space:nowrap;
     transition:border-color .2s, background .2s, transform .1s, color .2s;
   }
-  .actions button:hover{ border-color:rgba(255,215,106,.55); }
-  .actions button:active{ transform:scale(.96); }
-  .actions button:focus-visible{ outline:2px solid var(--accent2); outline-offset:2px; }
-  .actions button[aria-pressed="true"]{
-    border-color:rgba(255,215,106,.65); color:var(--accent2);
+  .menu-grid button:hover, .dock-row button:hover{ border-color:rgba(255,215,106,.55); }
+  .menu-grid button:active, .dock-row button:active{ transform:scale(.96); }
+  .menu-grid button:focus-visible, .dock-row button:focus-visible{
+    outline:2px solid var(--accent2); outline-offset:2px; }
+  .menu-grid button[aria-pressed="true"]{
+    border-color:rgba(255,215,106,.65); color:var(--accent2); background:rgba(255,215,106,.08); }
+  .menu-hint{ margin:11px 4px 1px; font-size:.76rem; line-height:1.6;
+    color:var(--ink-dim); text-align:center; letter-spacing:.06em; }
+  .dock-row{ display:flex; gap:9px; align-items:stretch; margin-top:11px; }
+  .dock-row #blowBtn{
+    flex:1; font-size:15px; font-weight:700; letter-spacing:.08em;
+    border-color:rgba(255,215,106,.75); color:#ffe9b0;
+    background:linear-gradient(180deg, rgba(255,215,106,.22), rgba(255,143,179,.15));
+    box-shadow:0 0 22px color-mix(in srgb, var(--accent) 32%, transparent);
   }
-  .actions button.primary{
-    border-color:rgba(255,215,106,.75); color:#ffe9b0; font-weight:700;
-    background:linear-gradient(180deg, rgba(255,215,106,.20), rgba(255,143,179,.14));
-    box-shadow:0 0 22px color-mix(in srgb, var(--accent) 35%, transparent);
-  }
-  .actions button[disabled]{ opacity:.55; cursor:default; }
-
-  .preview-toggle{
-    position:absolute; top:calc(14px + env(safe-area-inset-top,0px)); right:14px; z-index:5;
-    min-height:40px; padding:8px 16px; border-radius:999px;
-    border:1px solid var(--panel-line); background:var(--panel);
-    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-    color:var(--ink); font-size:.86rem; letter-spacing:.06em;
-  }
-  .preview-toggle:hover{ border-color:rgba(255,215,106,.55); }
+  .dock-row #blowBtn[disabled]{ opacity:.55; cursor:default; }
+  .dock-row #menuBtn{ min-width:96px; position:relative; }
+  .dock-row #menuBtn[aria-expanded="true"]{
+    border-color:rgba(255,215,106,.65); color:var(--accent2); }
+  .dock-row #menuBtn.music-pending::after{
+    content:""; position:absolute; top:8px; right:12px; width:7px; height:7px;
+    border-radius:50%; background:var(--accent2);
+    box-shadow:0 0 10px rgba(255,224,138,.9); animation:camBlink 1.8s ease-in-out infinite; }
 
   /* ---------- editor ---------- */
   .editor{
@@ -192,7 +208,7 @@
   .swatches-wrap{ padding-bottom:24px; }
   .save-note{ font-size:.78rem; color:var(--ink-dim); line-height:1.65; margin:10px 2px 0; }
   .toast{
-    position:fixed; left:50%; bottom:calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    position:fixed; left:50%; bottom:calc(152px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     transform:translate(-50%,16px); z-index:50; max-width:min(92vw,440px);
     background:rgba(10,16,34,.92); border:1px solid rgba(255,215,106,.4); color:var(--ink);
     border-radius:14px; padding:12px 18px; font-size:.9rem; text-align:center;
@@ -219,10 +235,9 @@
     100%{ transform:translate3d(-14px,-118dvh,0) rotate(-5deg); }
   }
   .stage.revealed h1,.stage.revealed .eyebrow,.stage.revealed .photo-wrap,
-  .stage.revealed .blessing,.stage.revealed .actions{ animation:riseIn .85s cubic-bezier(.2,.8,.25,1) both; }
+  .stage.revealed .blessing{ animation:riseIn .85s cubic-bezier(.2,.8,.25,1) both; }
   .stage.revealed .eyebrow{ animation-delay:.05s; } .stage.revealed h1{ animation-delay:.16s; }
   .stage.revealed .photo-wrap{ animation-delay:.34s; } .stage.revealed .blessing{ animation-delay:.55s; }
-  .stage.revealed .actions{ animation-delay:.72s; }
   @keyframes riseIn{ from{ opacity:0; transform:translateY(26px); } to{ opacity:1; transform:none; } }
   h1 .who{ background:linear-gradient(100deg,var(--accent),var(--accent2),var(--accent));
     background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
@@ -315,12 +330,13 @@
   .photo-frame{ transition:width .6s ease; }
   .photo-frame{ width:clamp(104px,14dvh,128px); }
   .wish{ display:none; }
-  .stage #statusCard{ z-index:3; margin-top:10px; max-width:min(92vw,560px);
-    padding:10px 22px; border-radius:16px; border:1px solid rgba(190,205,255,.28);
-    background:rgba(12,16,40,.52); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-    box-shadow:0 14px 36px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
-  #statusText{ margin:0; font-family:"Noto Serif SC",serif; font-size:.98rem; letter-spacing:.1em;
-    color:#f6f1ff; text-shadow:0 0 14px rgba(167,139,250,.45); }
+  .stage #statusCard{
+    padding:13px 16px 14px; border-radius:20px; border:1px solid rgba(190,205,255,.28);
+    background:rgba(12,16,40,.58); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    box-shadow:0 16px 40px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.12); }
+  #statusText{ margin:0; font-family:"Noto Serif SC",serif; font-size:.95rem; line-height:1.55;
+    letter-spacing:.08em; color:#f6f1ff; text-shadow:0 0 14px rgba(167,139,250,.45);
+    text-wrap:balance; }
 
   .stage #orbitLayer{ position:absolute; inset:0; z-index:2; pointer-events:none;
     opacity:0; visibility:hidden; transition:opacity .9s ease, visibility .9s; }
@@ -365,20 +381,23 @@
     transition:opacity .8s ease, transform .8s ease; animation:tagFloat 5.2s ease-in-out infinite; }
   .stage[data-phase="final"] .wish-tag{ opacity:1; transform:none; }
   @keyframes tagFloat{ 0%,100%{ margin-top:0; } 50%{ margin-top:-11px; } }
-  .wish-tag:nth-child(1){ left:7%;  top:30%; transition-delay:.15s; }
-  .wish-tag:nth-child(2){ right:7%; top:27%; transition-delay:.35s; animation-delay:.7s; }
-  .wish-tag:nth-child(3){ left:11%; top:47%; transition-delay:.55s; animation-delay:1.3s; }
-  .wish-tag:nth-child(4){ right:10%;top:45%; transition-delay:.75s; animation-delay:.4s; }
-  .wish-tag:nth-child(5){ left:16%; top:63%; transition-delay:.95s; animation-delay:1.8s; }
-  .wish-tag:nth-child(6){ right:15%;top:62%; transition-delay:1.15s; animation-delay:1s; }
-  .wish-tag:nth-child(7){ left:50%; top:71%; transform:translate(-50%,16px) scale(.92);
+  .wish-tag:nth-child(1){ left:7%;  top:25%; transition-delay:.15s; }
+  .wish-tag:nth-child(2){ right:7%; top:23%; transition-delay:.35s; animation-delay:.7s; }
+  .wish-tag:nth-child(3){ left:11%; top:41%; transition-delay:.55s; animation-delay:1.3s; }
+  .wish-tag:nth-child(4){ right:10%;top:39%; transition-delay:.75s; animation-delay:.4s; }
+  .wish-tag:nth-child(5){ left:16%; top:56%; transition-delay:.95s; animation-delay:1.8s; }
+  .wish-tag:nth-child(6){ right:15%;top:55%; transition-delay:1.15s; animation-delay:1s; }
+  .wish-tag:nth-child(7){ left:50%; top:66%; transform:translate(-50%,16px) scale(.92);
     transition-delay:1.35s; animation-delay:2.2s; }
   .stage[data-phase="final"] .wish-tag:nth-child(7){ transform:translate(-50%,0); }
 
-  .stage #cameraBox{ position:absolute; left:14px; bottom:118px; z-index:6; width:172px;
+  .stage #cameraBox{ position:absolute; left:14px; z-index:6; width:164px;
+    bottom:calc(154px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    display:none;
     border-radius:16px; border:1px solid rgba(190,205,255,.32); overflow:hidden;
     background:rgba(8,11,30,.62); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
     box-shadow:0 16px 38px rgba(0,0,0,.5); text-align:left; pointer-events:auto; }
+  .stage #cameraBox.show{ display:block; animation:menuIn .35s cubic-bezier(.2,.8,.25,1) both; }
   .cam-head{ display:flex; flex-direction:column; align-items:stretch; gap:7px;
     padding:9px 10px 8px 12px; }
   .cam-head span{ font-size:.56rem; font-weight:700; letter-spacing:.2em; white-space:nowrap; color:#ffd9e8;
@@ -401,14 +420,15 @@
     .stage #brand{ top:12px; left:12px; }
     .stage #brand .brand-cn{ font-size:.95rem; letter-spacing:.26em; }
     .stage #brand .brand-en{ font-size:.48rem; letter-spacing:.3em; }
-    .stage #universe{ top:50px; font-size:.74rem; }
-    .stage #chapterBlock{ top:76px; }
+    .stage #universe{ display:none; }
+    .stage #chapterBlock{ top:60px; }
     #chapterTitle{ font-size:1.45rem; }
-    .preview-toggle{ top:12px; right:10px; padding:6px 13px; font-size:.8rem; }
     .stage[data-phase="ch2"] .photo-wrap,.stage[data-phase="photo"] .photo-wrap{ margin-top:34px; }
     .photo-frame{ width:clamp(88px,12dvh,108px); }
-    .actions{ gap:7px; }
-    .actions button{ padding:8px 12px; font-size:13px; min-height:40px; }
+    .stage #dock{ width:calc(100% - 24px); bottom:calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+    .menu-grid button, .dock-row button{ font-size:13px; padding:8px 6px; }
+    .dock-row #menuBtn{ min-width:86px; }
+    #statusText{ font-size:.9rem; }
     .orbit-card{ width:62px; height:79px; }
     .orbit-cap{ font-size:.54rem; letter-spacing:.02em; padding:2px 3px; }
     .orbit-face img{ height:70%; }
@@ -416,14 +436,15 @@
     .wish-tag:nth-child(1){ left:4%; } .wish-tag:nth-child(2){ right:4%; }
     .wish-tag:nth-child(3){ left:5%; } .wish-tag:nth-child(4){ right:5%; }
     .wish-tag:nth-child(5){ left:8%; } .wish-tag:nth-child(6){ right:8%; }
-    .stage #cameraBox{ width:124px; bottom:218px; left:10px; }
+    .stage #cameraBox{ width:124px; left:10px;
+      bottom:calc(158px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
     .cam-head{ padding:6px 7px 6px 9px; }
     .cam-head span{ font-size:.5rem; letter-spacing:.14em; }
     #camBtn{ min-height:28px; padding:4px 9px; font-size:.72rem; }
     .cam-view{ aspect-ratio:auto; height:56px; }
     #cameraBox.on .cam-view{ aspect-ratio:4/3; height:auto; }
     #camHint{ font-size:.66rem; padding:6px 8px; line-height:1.55; }
-    .spacer{ min-height:80px; }
+    .spacer{ min-height:20px; }
   }
   @media (prefers-reduced-motion:reduce){
     #halo ellipse,.wish-tag,.cam-head span::before{ animation:none; }
@@ -433,14 +454,15 @@
     .app{ grid-template-columns:minmax(0,1fr); }
     .stage{ padding-top:118px; }
     .editor{ border-left:0; border-top:1px solid var(--panel-line); max-height:none; overflow:visible; }
-    .spacer{ min-height:80px; }
+    .spacer{ min-height:20px; }
   }
   @media (max-height:720px){
     .photo-hint{ display:none; }
-    .spacer{ min-height:135px; }
+    .spacer{ min-height:16px; }
   }
   @media (prefers-reduced-motion:reduce){
-    .wish,.toast,.actions button,.btn{ transition:none; }
+    .wish,.toast,.menu-grid button,.dock-row button,.btn,#cameraBox{ transition:none; }
+    #menuPanel.open{ animation:none; }
   }
 </style>
 </head>
@@ -451,7 +473,6 @@
     <div class="vignette" aria-hidden="true"></div>
     <div id="floatLayer" aria-hidden="true"></div>
     <canvas id="fireworks" aria-hidden="true"></canvas>
-    <button class="preview-toggle" id="previewToggle" type="button">预览模式</button>
     <div id="brand" aria-hidden="true"><div class="brand-cn">星屑成诗</div><div class="brand-en">STARDUST BIRTHDAY</div></div>
     <p id="universe" aria-hidden="true">a little universe for you</p>
     <div id="chapterBlock" aria-hidden="true">
@@ -494,17 +515,30 @@
     </div>
 
     <p class="wish" id="wishText" role="status"></p>
-    <div id="statusCard"><p id="statusText">新的一岁，正在发光</p></div>
 
-    <nav class="actions" aria-label="蛋糕控制">
-      <button class="primary" id="blowBtn" type="button">吹蜡烛 · 许愿</button>
-      <button id="chapterBtn" type="button">下一章</button>
-      <button id="scatterBtn" type="button" aria-pressed="false">变成爱心</button>
-      <button id="gestureBtn" type="button" aria-pressed="false">手势摄像头</button>
-      <button id="musicBtn" type="button" aria-pressed="false">生日歌</button>
-      <button id="micBtn" type="button">麦克风吹</button>
-      <button id="cardBtn" type="button">翻贺卡</button>
-    </nav>
+    <div id="dock">
+      <div id="menuPanel" hidden>
+        <nav class="menu-grid" aria-label="更多功能">
+          <button id="chapterBtn" type="button">下一章</button>
+          <button id="scatterBtn" type="button" aria-pressed="false">变成爱心</button>
+          <button id="cardBtn" type="button">翻贺卡</button>
+          <button id="gestureBtn" type="button" aria-pressed="false">手势摄像头</button>
+          <button id="micBtn" type="button">麦克风吹</button>
+          <button id="musicBtn" type="button" aria-pressed="false">生日歌</button>
+          <button id="themeBtn" type="button">配色：紫蓝</button>
+          <button id="dustBtn" type="button" aria-pressed="true">星尘：开</button>
+          <button id="previewToggle" type="button">预览模式</button>
+        </nav>
+        <p class="menu-hint" id="menuHint">拖动旋转蛋糕 · 轻点蛋糕变爱心 · 点照片卡翻转放大</p>
+      </div>
+      <div id="statusCard">
+        <p id="statusText">新的一岁，正在发光</p>
+        <div class="dock-row">
+          <button id="blowBtn" type="button">吹蜡烛 · 许愿</button>
+          <button id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel">功能</button>
+        </div>
+      </div>
+    </div>
 
     <div id="cameraBox">
       <div class="cam-head"><span>LIVE CAMERA</span><button id="camBtn" type="button">开启手势</button></div>
@@ -603,12 +637,7 @@
         <button class="btn" id="openCardBtn" type="button">翻贺卡</button>
         <button class="btn" id="fireworksBtn" type="button">爱心烟花</button>
       </div>
-      <div style="height:10px"></div>
-      <div class="row">
-        <button class="btn" id="themeBtn" type="button">配色：紫蓝</button>
-        <button class="btn" id="dustBtn" type="button" aria-pressed="true">星尘：开</button>
-      </div>
-      <p class="save-note">流程跟收藏视频一样：CHAPTER I 粒子聚成「新的一岁」加爱心烟花，CHAPTER II「把愿望放进蛋糕」照片沿光环轨道环绕；吹灭蜡烛后粒子聚成「生日快乐」，祝福标签漂浮，最后照片翻转归位、贺卡翻开。左下角 LIVE CAMERA 开启后可手势翻转放大照片，画面只在本机处理。</p>
+      <p class="save-note">章节、爱心、手势、麦克风、生日歌、配色都在画面底部「功能」菜单里。手势开启后左下角会出现 LIVE CAMERA 小窗，画面只在本机处理。</p>
     </div>
 
     <div class="group">
@@ -777,6 +806,26 @@
     if(Cake3D) Cake3D.setDust(on);
   });
 
+  /* ---------------- collapsible menu in the bottom dock ---------------- */
+  var menuBtn = document.getElementById('menuBtn');
+  var menuPanel = document.getElementById('menuPanel');
+  function setMenu(open){
+    menuPanel.hidden = !open;
+    menuPanel.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuBtn.textContent = open ? '收起' : '功能';
+  }
+  menuBtn.addEventListener('click', function(){ setMenu(menuPanel.hidden); });
+  menuPanel.addEventListener('click', function(e){
+    if(e.target.closest && e.target.closest('button')) setMenu(false);
+  });
+  document.addEventListener('pointerdown', function(e){
+    if(!menuPanel.hidden && !e.target.closest('#dock')) setMenu(false);
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !menuPanel.hidden) setMenu(false);
+  });
+
   /* Warm music-box Happy Birthday via WebAudio: slow tempo, soft ringing
      melody over gentle pad chords with a quiet arpeggio and a touch of room */
   var audioCtx = null, master = null, musicOn = false, musicTimer = null, evIdx = 0;
@@ -826,7 +875,7 @@
     audioCtx = new AC();
     var lp = audioCtx.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.4;
-    master = audioCtx.createGain(); master.gain.value = 0.9;
+    master = audioCtx.createGain(); master.gain.value = 0.0001; /* fades in on start */
     master.connect(lp); lp.connect(audioCtx.destination);
     var delay = audioCtx.createDelay(1); delay.delayTime.value = 0.28;
     var fb = audioCtx.createGain(); fb.gain.value = 0.25;
@@ -886,16 +935,80 @@
     if(evIdx >= EVENTS.length) evIdx = 0;
     musicTimer = setTimeout(scheduleNext, Math.max(30, (nextBeat - beat) * BEAT));
   }
+  /* Autoplay: start as soon as the page opens. Browsers that block sound
+     before any interaction keep it pending, and the very first tap, click
+     or keypress anywhere starts it (WeChat allows it via its JS bridge). */
   var musicBtn = document.getElementById('musicBtn');
-  musicBtn.addEventListener('click', function(){
-    if(!ensureAudio()){ toast('这个浏览器不支持音频播放。'); return; }
-    if(audioCtx.state === 'suspended') audioCtx.resume();
-    musicOn = !musicOn;
+  var menuHint = document.getElementById('menuHint');
+  var musicWanted = true, musicPending = false;
+  var autoAttemptAt = 0, autoAttemptTarget = null;
+  function syncMusicBtn(){
     musicBtn.setAttribute('aria-pressed', musicOn ? 'true' : 'false');
-    musicBtn.textContent = musicOn ? '音乐：开' : '生日歌';
-    if(musicOn){ evIdx = 0; scheduleNext(); }
-    else if(musicTimer){ clearTimeout(musicTimer); musicTimer = null; }
+    musicBtn.textContent = musicOn ? '音乐：开' : (musicPending ? '生日歌：待放' : '生日歌');
+    menuBtn.classList.toggle('music-pending', musicPending && !musicOn);
+    menuHint.textContent = (musicPending && !musicOn)
+      ? '点一下画面，温馨的生日歌就会响起'
+      : '拖动旋转蛋糕 · 轻点蛋糕变爱心 · 点照片卡翻转放大';
+  }
+  function fadeMaster(to, sec){
+    if(!master) return;
+    var t = audioCtx.currentTime;
+    master.gain.cancelScheduledValues(t);
+    master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), t);
+    master.gain.exponentialRampToValueAtTime(Math.max(to, 0.0001), t + sec);
+  }
+  function startMusic(fadeSec){
+    if(musicOn || !musicWanted) return;
+    if(!ensureAudio()){ musicPending = false; syncMusicBtn(); return; }
+    function begin(){
+      if(!musicWanted || musicOn) return;
+      if(audioCtx.state !== 'running'){ musicPending = true; syncMusicBtn(); return; }
+      musicPending = false;
+      musicOn = true;
+      evIdx = 0;
+      fadeMaster(0.9, fadeSec || 1.4);
+      syncMusicBtn();
+      scheduleNext();
+    }
+    if(audioCtx.state === 'running'){ begin(); return; }
+    musicPending = true; syncMusicBtn();
+    var pr = audioCtx.resume();
+    if(pr && pr.then) pr.then(begin).catch(function(){ syncMusicBtn(); });
+  }
+  function stopMusic(){
+    musicWanted = false;
+    musicOn = false;
+    musicPending = false;
+    if(musicTimer){ clearTimeout(musicTimer); musicTimer = null; }
+    fadeMaster(0.0001, 0.35);
+    syncMusicBtn();
+  }
+  musicBtn.addEventListener('click', function(){
+    /* the tap that unlocked autoplay was on this button: keep the music on */
+    if(autoAttemptTarget === musicBtn && Date.now() - autoAttemptAt < 600) return;
+    if(musicOn){ stopMusic(); return; }
+    musicWanted = true;
+    if(!ensureAudio()){ toast('这个浏览器不支持音频播放。'); return; }
+    startMusic(0.6);
   });
+  function unlockMusic(e){
+    if(!musicWanted || musicOn) return;
+    autoAttemptAt = Date.now();
+    autoAttemptTarget = e.target || null;
+    startMusic(1.2);
+  }
+  document.addEventListener('pointerdown', unlockMusic, true);
+  document.addEventListener('touchend', unlockMusic, true);
+  document.addEventListener('click', unlockMusic, true);
+  document.addEventListener('keydown', unlockMusic, true);
+  document.addEventListener('WeixinJSBridgeReady', function(){ startMusic(1.4); });
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden && musicWanted && !musicOn) startMusic(1.0);
+  });
+  startMusic(1.6);
+  window.addEventListener('load', function(){ startMusic(1.6); });
+  setTimeout(function(){ startMusic(1.6); }, 900);
+  setTimeout(function(){ startMusic(1.6); }, 2400);
 
   /* microphone blowing */
   var micBtn = document.getElementById('micBtn');
@@ -1074,6 +1187,7 @@
   var previewToggle = document.getElementById('previewToggle');
   function setPreview(on){
     document.body.classList.toggle('preview', on);
+    setMenu(false);
     previewToggle.textContent = on ? '返回编辑' : '预览模式';
     if(on){
       window.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
@@ -1471,6 +1585,7 @@
   }
   function syncGestureUI(){
     cameraBox.classList.toggle('on', gestureOn);
+    cameraBox.classList.toggle('show', gestureOn || gestureLoading);
     camBtn.textContent = gestureLoading ? '开启中…' : (gestureOn ? '关闭' : '开启手势');
     gestureBtn.textContent = gestureOn ? '手势：开' : '手势摄像头';
     gestureBtn.setAttribute('aria-pressed', gestureOn ? 'true' : 'false');
