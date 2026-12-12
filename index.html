@@ -777,51 +777,123 @@
     if(Cake3D) Cake3D.setDust(on);
   });
 
-  /* Happy Birthday melody via WebAudio, same trick as Jingle Bells on the tree */
-  var audioCtx = null, musicOn = false, musicTimer = null, noteIdx = 0;
-  var NOTE = { G4:392.00, A4:440.00, B4:493.88, C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99 };
+  /* Warm music-box Happy Birthday via WebAudio: slow tempo, soft ringing
+     melody over gentle pad chords with a quiet arpeggio and a touch of room */
+  var audioCtx = null, master = null, musicOn = false, musicTimer = null, evIdx = 0;
+  var NOTE = { F2:87.31, G2:98.00, A2:110.00, C3:130.81,
+               F3:174.61, G3:196.00, A3:220.00, B3:246.94, C4:261.63, D4:293.66, E4:329.63,
+               G4:392.00, A4:440.00, B4:493.88, C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99 };
   var MELODY = [
     ['G4',.75],['G4',.25],['A4',1],['G4',1],['C5',1],['B4',2],
     ['G4',.75],['G4',.25],['A4',1],['G4',1],['D5',1],['C5',2],
     ['G4',.75],['G4',.25],['G5',1],['E5',1],['C5',1],['B4',1],['A4',2],
-    ['F5',.75],['F5',.25],['E5',1],['C5',1],['D5',1],['C5',3]
+    ['F5',.75],['F5',.25],['E5',1],['C5',1],['D5',1],['C5',3],
+    [null,2]
   ];
-  var BEAT = 400;
-  function playNote(freq, durMs){
+  var CHORD = {
+    C:  { bass:'C3', pad:['G3','C4','E4'] },
+    G:  { bass:'G2', pad:['G3','B3','D4'] },
+    Am: { bass:'A2', pad:['A3','C4','E4'] },
+    F:  { bass:'F2', pad:['F3','A3','C4'] }
+  };
+  var CHORDS = [ /* [startBeat, chord, durBeats] */
+    [0,'C',4],[4,'G',2],[6,'G',4],[10,'C',2],
+    [12,'C',4],[16,'G',1],[17,'Am',2],
+    [19,'F',2],[21,'C',1],[22,'G',1],[23,'C',5]
+  ];
+  var BEAT = 560; /* slow, cozy tempo */
+  var EVENTS = [];
+  (function(){
+    var beat = 0, i, j;
+    for(i = 0; i < MELODY.length; i++){
+      if(MELODY[i][0]) EVENTS.push({ beat: beat, kind: 'note', freq: NOTE[MELODY[i][0]], dur: MELODY[i][1] });
+      beat += MELODY[i][1];
+    }
+    for(i = 0; i < CHORDS.length; i++){
+      var chord = CHORD[CHORDS[i][1]];
+      EVENTS.push({ beat: CHORDS[i][0], kind: 'chord', chord: chord, dur: CHORDS[i][2] });
+      for(j = 0; j < chord.pad.length; j++){
+        EVENTS.push({ beat: CHORDS[i][0] + j * 0.5, kind: 'arp', freq: NOTE[chord.pad[j]] * 2, dur: 1 });
+      }
+    }
+    EVENTS.sort(function(a, b){ return a.beat - b.beat; });
+    EVENTS.total = beat;
+  })();
+  function ensureAudio(){
+    if(audioCtx) return true;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return false;
+    audioCtx = new AC();
+    var lp = audioCtx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.4;
+    master = audioCtx.createGain(); master.gain.value = 0.9;
+    master.connect(lp); lp.connect(audioCtx.destination);
+    var delay = audioCtx.createDelay(1); delay.delayTime.value = 0.28;
+    var fb = audioCtx.createGain(); fb.gain.value = 0.25;
+    var wet = audioCtx.createGain(); wet.gain.value = 0.12;
+    master.connect(delay); delay.connect(fb); fb.connect(delay);
+    delay.connect(wet); wet.connect(lp);
+    return true;
+  }
+  function playTone(freq, peak, ringSec){
     var t0 = audioCtx.currentTime;
-    var osc = audioCtx.createOscillator();
-    var osc2 = audioCtx.createOscillator();
     var gain = audioCtx.createGain();
-    var g2 = audioCtx.createGain(); g2.gain.value = 0.22;
-    osc.type = 'sine'; osc.frequency.value = freq;
-    osc2.type = 'triangle'; osc2.frequency.value = freq * 2;
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(0.20, t0 + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durMs/1000 * 0.95);
-    osc.connect(gain); osc2.connect(g2); g2.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(t0); osc2.start(t0);
-    osc.stop(t0 + durMs/1000); osc2.stop(t0 + durMs/1000);
+    gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + ringSec);
+    gain.connect(master);
+    [[1, 1], [2, 0.35], [3, 0.08]].forEach(function(h){
+      var osc = audioCtx.createOscillator();
+      var hg = audioCtx.createGain(); hg.gain.value = h[1];
+      osc.type = 'sine'; osc.frequency.value = freq * h[0];
+      osc.connect(hg); hg.connect(gain);
+      osc.start(t0); osc.stop(t0 + ringSec + 0.05);
+    });
+  }
+  function playChord(chord, durBeats){
+    var t0 = audioCtx.currentTime;
+    var durSec = durBeats * BEAT / 1000;
+    var voices = chord.pad.map(function(n){ return { freq: NOTE[n], peak: 0.045 }; });
+    voices.push({ freq: NOTE[chord.bass], peak: 0.07 });
+    voices.forEach(function(v){
+      var osc = audioCtx.createOscillator();
+      var osc2 = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      var g2 = audioCtx.createGain(); g2.gain.value = 0.25;
+      osc.type = 'sine'; osc.frequency.value = v.freq;
+      osc2.type = 'triangle'; osc2.frequency.value = v.freq;
+      var attack = Math.min(0.6, durSec * 0.35);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(v.peak, t0 + attack);
+      gain.gain.setValueAtTime(v.peak, t0 + Math.max(attack, durSec - 0.4));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec + 0.8);
+      osc.connect(gain); osc2.connect(g2); g2.connect(gain);
+      gain.connect(master);
+      osc.start(t0); osc2.start(t0);
+      osc.stop(t0 + durSec + 0.9); osc2.stop(t0 + durSec + 0.9);
+    });
   }
   function scheduleNext(){
     if(!musicOn) return;
-    var item = MELODY[noteIdx % MELODY.length];
-    noteIdx++;
-    playNote(NOTE[item[0]], item[1] * BEAT);
-    musicTimer = setTimeout(scheduleNext, item[1] * BEAT);
+    var beat = EVENTS[evIdx].beat;
+    while(evIdx < EVENTS.length && EVENTS[evIdx].beat === beat){
+      var ev = EVENTS[evIdx++];
+      if(ev.kind === 'note') playTone(ev.freq, 0.16, Math.max(1.8, ev.dur * BEAT / 1000 * 1.6));
+      else if(ev.kind === 'arp') playTone(ev.freq, 0.04, 1.4);
+      else playChord(ev.chord, ev.dur);
+    }
+    var nextBeat = evIdx >= EVENTS.length ? EVENTS.total : EVENTS[evIdx].beat;
+    if(evIdx >= EVENTS.length) evIdx = 0;
+    musicTimer = setTimeout(scheduleNext, Math.max(30, (nextBeat - beat) * BEAT));
   }
   var musicBtn = document.getElementById('musicBtn');
   musicBtn.addEventListener('click', function(){
-    if(!audioCtx){
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if(!AC){ toast('这个浏览器不支持音频播放。'); return; }
-      audioCtx = new AC();
-    }
+    if(!ensureAudio()){ toast('这个浏览器不支持音频播放。'); return; }
     if(audioCtx.state === 'suspended') audioCtx.resume();
     musicOn = !musicOn;
     musicBtn.setAttribute('aria-pressed', musicOn ? 'true' : 'false');
     musicBtn.textContent = musicOn ? '音乐：开' : '生日歌';
-    if(musicOn){ noteIdx = 0; scheduleNext(); }
+    if(musicOn){ evIdx = 0; scheduleNext(); }
     else if(musicTimer){ clearTimeout(musicTimer); musicTimer = null; }
   });
 
